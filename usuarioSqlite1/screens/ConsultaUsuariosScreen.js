@@ -1,16 +1,28 @@
-import React from 'react';
-import {SafeAreaView,View,Text,FlatList,StyleSheet,Pressable} from 'react-native';
-import {router} from 'expo-router';
+import React, { useState, useCallback } from 'react';
+import {SafeAreaView,View,Text,FlatList,StyleSheet,Pressable,Alert} from 'react-native';
+import {router, useFocusEffect} from 'expo-router';
+import { obtenerUsuarios } from '../services/usuariosService';
 
 export default function ConsultaUsuariosScreen() {
 
-  const usuarios = [
-    { id: '1', nombre: 'Isay Guerra', edad: 22 },
-    { id: '2', nombre: 'Ana López', edad: 19 },
-    { id: '3', nombre: 'Carlos Gonzalez', edad: 25 },
-    { id: '4', nombre: 'Bjork Guerra', edad: 21 },
-    { id: '5', nombre: 'Luisa Martínez', edad: 28 },
-  ];
+  const [usuarios, setUsuarios] = useState([]);
+
+  // Carga la lista de usuarios desde SQLite
+  const cargarUsuarios = useCallback(async () => {
+    try {
+      const lista = await obtenerUsuarios();
+      setUsuarios(lista);
+    } catch (error) {
+      Alert.alert('Error', error.message);
+    }
+  }, []);
+
+  // Recarga los usuarios cada vez que la pantalla vuelve a enfocarse
+  useFocusEffect(
+    useCallback(() => {
+      cargarUsuarios();
+    }, [cargarUsuarios])
+  );
 
   const renderTarjeta = ({ item }) => (
     <Pressable onPress={()=>router.push({pathname:'/detalle', params:{id:item.id,nombre:item.nombre,edad:item.edad}})}>
@@ -35,7 +47,7 @@ export default function ConsultaUsuariosScreen() {
 
       <FlatList
         data={usuarios}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item) => String(item.id)}
         renderItem={renderTarjeta}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 20 }}

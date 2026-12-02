@@ -1,11 +1,39 @@
-import React, { useState } from 'react';
-import { SafeAreaView,View,Text,StyleSheet,Pressable,Modal,} from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import React, { useState, useCallback } from 'react';
+import { SafeAreaView,View,Text,StyleSheet,Pressable,Modal,Alert,} from 'react-native';
+import { useLocalSearchParams, router, useFocusEffect } from 'expo-router';
+import { obtenerUsuarioPorId, eliminarUsuario } from '../services/usuariosService';
 
 export default function DetalleUsuarioScreen() {
     const { id, nombre, edad } = useLocalSearchParams();
+    const [usuario, setUsuario] = useState({ id, nombre, edad });
 
-    const actualizarUsuario = () => {}
+    // Recarga los datos actuales del usuario desde SQLite al enfocar la pantalla
+    const cargarUsuario = useCallback(async () => {
+      try {
+        const dato = await obtenerUsuarioPorId(id);
+        setUsuario(dato);
+      } catch (error) {
+        console.error('Error al cargar el usuario:', error);
+      }
+    }, [id]);
+
+    useFocusEffect(
+      useCallback(() => {
+        cargarUsuario();
+      }, [cargarUsuario])
+    );
+
+    // Navega a la pantalla de actualización con los datos vigentes del usuario
+    const actualizarUsuario = () => {
+      router.push({
+        pathname: '/actualiza',
+        params: {
+          id: usuario.id,
+          nombre: usuario.nombre,
+          edad: usuario.edad,
+        },
+      });
+    }
 
 
 
@@ -17,9 +45,16 @@ export default function DetalleUsuarioScreen() {
 
 
   // Confirmar la eliminación
-  const confirmarEliminacion = () => {
-    console.log('Eliminar usuario:', id);
-    setModalVisible(false);
+  const confirmarEliminacion = async () => {
+    try {
+      await eliminarUsuario(id);
+      setModalVisible(false);
+      Alert.alert('Éxito', 'Usuario eliminado correctamente.');
+      router.back();
+    } catch (error) {
+      setModalVisible(false);
+      Alert.alert('Error', error.message);
+    }
   };
 
 
@@ -39,7 +74,7 @@ export default function DetalleUsuarioScreen() {
         </Text>
 
         <Text style={styles.valor}>
-          {nombre}
+          {usuario.nombre}
         </Text>
 
 
@@ -51,7 +86,7 @@ export default function DetalleUsuarioScreen() {
         </Text>
 
         <Text style={styles.valor}>
-          {edad} años
+          {usuario.edad} años
         </Text>
 
 
@@ -105,7 +140,7 @@ export default function DetalleUsuarioScreen() {
             </Text>
 
             <Text style={styles.modalTexto}>
-              ¿Estás seguro de que deseas eliminar al usuario {nombre}?
+              ¿Estás seguro de que deseas eliminar al usuario {usuario.nombre}?
             </Text>
 
 

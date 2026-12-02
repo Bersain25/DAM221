@@ -1,9 +1,22 @@
 import React, { useState } from 'react';
-import {View,SafeAreaView,Text,TextInput,Pressable,StyleSheet,} from 'react-native';
+import {View,SafeAreaView,Text,TextInput,Pressable,StyleSheet,Alert,} from 'react-native';
+import { crearUsuario } from '../services/usuariosService';
 
 export default function App() {
   const [nombre, setNombre] = useState('');
   const [edad, setEdad] = useState('');
+
+  // Valida y guarda un nuevo usuario en SQLite
+  const agregarUsuario = async () => {
+    try {
+      await crearUsuario({ nombre, edad });
+      setNombre('');
+      setEdad('');
+      Alert.alert('Éxito', 'Usuario agregado correctamente.');
+    } catch (error) {
+      Alert.alert('Error', error.message);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -29,7 +42,7 @@ export default function App() {
           onChangeText={setEdad}
         />
 
-        <Pressable style={styles.boton}>
+        <Pressable style={styles.boton} onPress={agregarUsuario}>
           <Text style={styles.textoBoton}>
             Agregar Usuario
           </Text>

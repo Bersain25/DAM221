@@ -1,6 +1,7 @@
-import iconSet from '@expo/vector-icons/build/Fontisto';
-import { SafeAreaView,View,Text, TextInput, Pressable, StyleSheet,} from 'react-native';
-import { useLocalSearchParams} from 'expo-router';
+import React from 'react';
+import { SafeAreaView,View,Text, TextInput, Pressable, StyleSheet, Alert,} from 'react-native';
+import { useLocalSearchParams, router } from 'expo-router';
+import { actualizarUsuario as actualizarUsuarioService } from '../services/usuariosService';
 
 
 
@@ -8,9 +9,19 @@ export default function ActualizarUsuarioScreen() {
 
     const params = useLocalSearchParams();
 
-    const[nombre, setNombre] = React.useState(params.nombre);
-    const[edad, setEdad] = React.useState(params.edad);
-    const actualizarUsuario = () => {}
+    const[nombre, setNombre] = React.useState(params.nombre ? String(params.nombre) : '');
+    const[edad, setEdad] = React.useState(params.edad !== undefined && params.edad !== null ? String(params.edad) : '');
+
+    // Valida y guarda los cambios del usuario en SQLite
+    const actualizarUsuario = async () => {
+      try {
+        await actualizarUsuarioService(params.id, { nombre, edad });
+        Alert.alert('Éxito', 'Usuario actualizado correctamente.');
+        router.back();
+      } catch (error) {
+        Alert.alert('Error', error.message);
+      }
+    }
 
 
 
